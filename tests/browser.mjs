@@ -39,7 +39,6 @@ async function serve(port, env = {}) {
     {
       env: {
         ...process.env,
-        GROQ_API_KEY: "",
         RECRUITAI_PASSWORD: "",
         RECRUITAI_DB: join(folder, `${port}.sqlite3`),
         ...env,

@@ -26,7 +26,7 @@ Browser tests start their own servers with temporary databases. They cover the m
 ## Map
 
 - `server/main.py` routes, session and security headers. `models.py` input validation. `store.py` SQLite.
-- `server/extraction.py` reads PDFs locally with `vocabulary.py`. `ai.py` is the only module that calls Groq.
+- `server/extraction.py` reads PDFs locally with `vocabulary.py`. `ocr.py` turns scanned pages into text with PP-OCRv6, which ships inside the `rapidocr` package.
 - `server/scoring.py` runs the ranking using `core/mcdm/` (AHP, SAW, WP, TOPSIS, Borda). `explain.py` turns results into sentences. `export.py` builds Excel and CSV.
 - `server/templates.py` job templates. `demo.py` fictional CVs, read by the real reader.
 - `web/` has no build step: native ES modules, hash routes. `lib.js` helpers, `store.js` state and API data, `sidik.js` the brand mark and chart, one file per screen.
@@ -38,17 +38,16 @@ Browser tests start their own servers with temporary databases. They cover the m
 2. Only skills, experience, education, certification and language count. Name, photo, gender, age, location and school prestige never do.
 3. A criterion the vacancy does not require is excluded from the weights.
 4. Missing evidence is "belum terlihat di CV", not proof of a missing ability. Unknown values score 0 and are flagged for checking.
-5. The server recalculates durations from the written dates. Never trust a model's arithmetic. An AI quote is kept only if it occurs in the CV text.
+5. The server recalculates durations from the written dates. Every quote is a line from the CV text.
 6. Results go stale when profiles or criteria change in content. Decisions and notes do not affect ranking.
 7. Rejecting a candidate requires a note. Nothing is rejected or sent automatically.
 8. The weight preview shows codes, never names, so weights are not tuned for a person.
 
 ## Privacy rules
 
-- Reading is local by default. AI needs a server key and a choice on every upload.
-- AI summaries receive only "Kandidat n" labels and evidence, without names or contacts.
+- Everything is read on the computer that runs the app, scans included. No CV content goes to an outside service, and no API key exists.
 - Original PDFs are never stored. Deleting a candidate also removes them from stored runs.
-- Use fictional data in tests, screenshots and AI trials.
+- Use fictional data in tests, screenshots and trials.
 
 ## Working here
 

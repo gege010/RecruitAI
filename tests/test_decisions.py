@@ -6,7 +6,7 @@ import json
 from openpyxl import load_workbook
 import pytest
 
-from server import ai, store
+from server import store
 from server.models import JobInput, derive_weights
 from server.scoring import analyze, effective_weights
 from tests.helpers import add, job, profile
@@ -152,15 +152,6 @@ def test_xlsx_report_has_current_decisions(client):
     assert cells["Nama"] == "'=1+1" and cells["Keputusan"] == "Pertimbangkan"
     assert cells["Catatan"] == "Tunggu" and cells["Kesesuaian (%)"] == 100
     assert "Tentang analisis" in book.sheetnames
-
-
-def test_ai_summary_is_saved_with_the_run(client, monkeypatch):
-    j, _ = ranked(client, {"name": "A"}, {"name": "B"})
-    monkeypatch.setattr(ai, "summarize", lambda snapshot: "Kandidat 1 lebih dulu.")
-    assert client.post(f"/api/jobs/{j['id']}/summary").status_code == 200
-    assert listing(client, j)["run"]["ai_summary"] == "Kandidat 1 lebih dulu."
-    monkeypatch.undo()
-    monkeypatch.delenv("GROQ_API_KEY", raising=False)
 
 
 def test_demo_reads_real_text(client):

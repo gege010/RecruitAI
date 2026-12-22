@@ -400,7 +400,6 @@ const MAX_FILES = 50;
 
 export function uploadSheet(initial = []) {
   const queue = [];
-  const ai = S.session.ai_available;
   let stop = null;
   let changed = false;
   sheet({
@@ -411,20 +410,12 @@ export function uploadSheet(initial = []) {
         <label class="button"
           >Pilih berkas<input type="file" accept="application/pdf,.pdf" multiple
         /></label>
-        <small>Hingga ${MAX_FILES} CV, masing-masing maksimal 10 MB dan 20 halaman.</small>
+        <small
+          >Hingga ${MAX_FILES} CV, masing-masing maksimal 10 MB dan 20 halaman. Hasil scan juga bisa
+          dibaca, dan berkasnya tidak dikirim ke layanan luar.</small
+        >
       </div>
       <ul class="queue" aria-live="polite"></ul>
-      <label class="switch-row">
-        <input type="checkbox" role="switch" name="ai" ${!ai && html`disabled`} />
-        <span
-          ><strong>Baca dengan bantuan AI</strong>
-          <small
-            >${ai
-              ? "Wajib untuk CV hasil scan. Isi CV dikirim ke Groq, jadi pastikan Anda berhak membagikannya."
-              : "Belum diatur di server. CV tetap dibaca di komputer ini tanpa dikirim ke mana pun."}</small
-          ></span
-        >
-      </label>
       <div class="sheet-foot">
         <button type="button" class="button quiet" data-act="manual">Isi manual</button>
         <span class="grow"></span>
@@ -441,7 +432,6 @@ export function uploadSheet(initial = []) {
       const start = $("[data-act=start]", dialog);
       const closer = $("[data-act=close]", dialog);
       const input = $("input[type=file]", dialog);
-      const aiSwitch = $("[name=ai]", dialog);
       const drop = $("[data-drop]", dialog);
       const waiting = () => queue.filter((f) => f.state === "ready");
 
@@ -518,14 +508,13 @@ export function uploadSheet(initial = []) {
         stop = new AbortController();
         control.locked = true;
         closer.textContent = "Hentikan";
-        input.disabled = aiSwitch.disabled = true;
+        input.disabled = true;
         for (const f of queue) {
           if (f.state !== "ready" || stop.signal.aborted) continue;
           Object.assign(f, { state: "working", note: "Sedang dibaca" });
           draw();
           const body = new FormData();
           body.append("file", f.file);
-          body.append("use_ai", aiSwitch.checked);
           try {
             const saved = await api(`/api/jobs/${S.job.id}/upload`, {
               method: "POST",
@@ -545,7 +534,6 @@ export function uploadSheet(initial = []) {
         control.locked = false;
         closer.textContent = "Tutup";
         input.disabled = false;
-        aiSwitch.disabled = !ai;
         draw();
       }
       input.onchange = () => (add(input.files), (input.value = ""));

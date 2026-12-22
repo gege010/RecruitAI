@@ -1,16 +1,7 @@
 /** Report: what a hiring manager needs, on one printable page. */
-import { $, api, busy, html, icon, number, put, STATUS, toast, when, wire } from "./lib.js";
+import { html, icon, number, put, STATUS, when, wire } from "./lib.js";
 import { sidik } from "./sidik.js";
-import { effective, nameOf, path, redact, refresh, S } from "./store.js";
-
-/** The model only ever saw "Kandidat 1"; names are filled in here, on this screen. */
-function withNames(text) {
-  const { order } = S.data.run;
-  return text.replace(/Kandidat (\d+)/g, (whole, n) => {
-    const person = S.data.items.find((c) => c.id === order[n - 1]);
-    return person ? nameOf(person) : whole;
-  });
-}
+import { effective, nameOf, path, redact, S } from "./store.js";
 
 export function renderReport(main) {
   document.title = `Laporan · ${S.job.title} · RecruitAI`;
@@ -62,12 +53,6 @@ export function renderReport(main) {
       <div class="brief">
         <section>
           <h2>Ringkasan</h2>
-          ${run.ai_summary
-            ? html`<p class="prose">${withNames(run.ai_summary)}</p>
-                <p class="origin">
-                  Ditulis AI dari skor dan bukti tanpa nama. Periksa sebelum dibagikan.
-                </p>`
-            : false}
           <ul class="notes">
             ${report.notes.map((n) => html`<li>${n}</li>`)}
             <li>
@@ -76,14 +61,6 @@ export function renderReport(main) {
                 : `${decided} dari ${count} kandidat sudah diputuskan, ${counts.shortlisted} masuk shortlist.`}
             </li>
           </ul>
-          ${S.session.ai_available &&
-          !stale &&
-          html`<button type="button" class="button small no-print" data-act="summary">
-              ${icon("pencil")}${run.ai_summary
-                ? "Tulis ulang ringkasan"
-                : "Tulis ringkasan dengan AI"}
-            </button>
-            <p class="hint no-print">Nama dan kontak tidak dikirim ke AI.</p>`}
         </section>
         <section>
           <h2>Ketersediaan keahlian</h2>
@@ -141,17 +118,5 @@ export function renderReport(main) {
   );
   wire(main, {
     print: () => window.print(),
-    summary: (button) =>
-      busy(
-        button,
-        async () => {
-          const shown = $(".report", main);
-          await api(`/api/jobs/${S.job.id}/summary`, { method: "POST" });
-          await refresh();
-          if (shown.isConnected) renderReport(main);
-          toast("Ringkasan selesai ditulis.");
-        },
-        "Menulis…",
-      ),
   });
 }

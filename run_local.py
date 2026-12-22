@@ -36,7 +36,8 @@ def main():
             venv.EnvBuilder(with_pip=True).create(environment)
         if not stamp.exists() or stamp.read_text(encoding="ascii") != fingerprint:
             print(
-                "Memasang dependensi. Instalasi pertama memerlukan internet.",
+                "Memasang dependensi dan model pembaca scan. "
+                "Langkah ini memerlukan internet dan hanya sekali.",
                 flush=True,
             )
             subprocess.run(

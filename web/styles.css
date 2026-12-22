@@ -1758,45 +1758,6 @@ input[type="range"]::-moz-range-thumb {
 .queue [data-state="error"] :is(small, .icon) {
   color: var(--red);
 }
-.switch-row {
-  display: flex;
-  gap: 14px;
-  padding: 14px 0 0;
-}
-.switch-row small {
-  display: block;
-  margin-top: 2px;
-}
-.switch-row input {
-  appearance: none;
-  position: relative;
-  width: 42px;
-  height: 25px;
-  flex: none;
-  border-radius: 13px;
-  background: #8d8287;
-  transition: background-color 0.18s;
-  cursor: inherit;
-}
-.switch-row input::after {
-  content: "";
-  position: absolute;
-  inset: 3px auto auto 3px;
-  width: 19px;
-  height: 19px;
-  border-radius: 50%;
-  background: #fff;
-  transition: transform 0.2s var(--ease);
-}
-.switch-row input:checked {
-  background: var(--manggis);
-}
-.switch-row input:checked::after {
-  transform: translateX(17px);
-}
-.switch-row input:disabled {
-  opacity: 0.45;
-}
 
 #toast {
   position: fixed;

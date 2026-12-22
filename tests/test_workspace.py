@@ -232,7 +232,7 @@ def test_production_refuses_weak_password(monkeypatch, tmp_path):
             pass
 
 
-def test_real_pdf_local_extraction_and_scan_failure():
+def test_real_pdf_local_extraction_and_blank_page():
     import fitz
     from server.extraction import extract
 
@@ -245,7 +245,7 @@ def test_real_pdf_local_extraction_and_scan_failure():
     )
     data = doc.tobytes()
     doc.close()
-    parsed, source = extract(data, j, False)
+    parsed, source = extract(data, j)
     assert source == "local"
     assert parsed["name"] == "Ayu Candidate"
     assert parsed["skills"] == ["Python", "SQL"]
@@ -254,6 +254,6 @@ def test_real_pdf_local_extraction_and_scan_failure():
     assert parsed["languages"] == ["Indonesia", "Inggris"]
     doc = fitz.open()
     doc.new_page()
-    with pytest.raises(ValueError, match="hasil scan"):
-        extract(doc.tobytes(), j, False)
+    with pytest.raises(ValueError, match="tidak terbaca"):
+        extract(doc.tobytes(), j)
     doc.close()

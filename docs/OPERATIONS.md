@@ -39,18 +39,23 @@ notes, sessions and snapshot PII. Their retention must match organizational poli
 The application sets no automatic retention period. Agree on one before processing
 real CVs. Deleting a candidate or a vacancy in the interface removes the profile and
 its entries in stored results, and SQLite overwrites the freed pages (`secure_delete`).
-Copies can remain in the write-ahead log until the next checkpoint, in backups, in
-downloaded reports and with an external AI provider. Cover those in the retention
-procedure. Original PDF bytes are not stored, but uploads exist briefly in memory or
+Copies can remain in the write-ahead log until the next checkpoint, in backups and
+in downloaded reports. Cover those in the retention procedure. Original PDF bytes are not stored, but uploads exist briefly in memory or
 in temporary files.
 
-## AI evaluation
+## Reading scans
 
-AI reading was tried only with fictional CVs, and the automated tests never call Groq.
-Before enabling it in production, evaluate a consented set of CVs across layouts and
-languages: compare extracted fields with human labels, measure skill precision and
-recall and duration errors, and test prompt injection. Repeat this when changing
-GROQ_MODEL or GROQ_VISION_MODEL. A person should check every extracted profile.
+Pages without a text layer are read inside the server process by PP-OCRv6 small, on
+the CPU. The model files are part of the rapidocr package, so an installation or a
+container image is complete without a download at run time. Pages are read one at a
+time. The accuracy was measured only on fictional CVs rendered as images, not on real
+scans; a person should check every extracted profile.
+
+## Evaluating the reader
+
+Before using it for real decisions, evaluate a consented set of CVs and scans across
+layouts and languages: compare extracted fields with human labels and measure skill
+precision and recall and duration errors. Repeat this when upgrading rapidocr.
 
 ## Scaling and security review
 
