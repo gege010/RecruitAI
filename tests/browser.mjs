@@ -201,6 +201,7 @@ async function desktop(browser) {
   assert.equal(await skills.inputValue(), "70");
   await button("Simpan dan perbarui peringkat").click();
   await toast("Kriteria tersimpan");
+  await page.locator("[data-act=save]:disabled:not([aria-busy])").waitFor();
   await button("Bandingkan berpasangan").click();
   await page.locator(".verdict-line[data-ok=true]").waitFor();
   await page.locator(".pairing").nth(0).locator("label").nth(0).click();
@@ -213,11 +214,30 @@ async function desktop(browser) {
   await page.locator(".verdict-line[data-ok=true]").waitFor();
   await page.locator(".pairing").nth(2).locator("label").nth(2).click();
   await page.locator(".verdict-line[data-ok=true]").waitFor();
-  await button("Simpan dan perbarui peringkat").click();
-  await toast("Kriteria tersimpan");
 
+  // Leave while the ranking is still being updated: the next screen must catch up.
+  let release;
+  const held = new Promise((resolve) => (release = resolve));
+  await page.route("**/analyze", async (route) => {
+    await held;
+    await route.continue();
+  });
+  const saved = page.waitForRequest("**/analyze");
+  await button("Simpan dan perbarui peringkat").click();
+  await saved;
   await tab("Laporan");
-  await page.locator(".ranking tbody tr").first().waitFor();
+  const scores = page.locator(".ranking tbody td strong");
+  await scores.first().waitFor();
+  const old = (await scores.allTextContents()).join();
+  release();
+  await page.waitForFunction(
+    (before) =>
+      [...document.querySelectorAll(".ranking tbody td strong")]
+        .map((s) => s.textContent)
+        .join() !== before,
+    old,
+  );
+  await page.unroute("**/analyze");
   await scan("report");
   await shot("laporan");
   for (const [name, extension] of [

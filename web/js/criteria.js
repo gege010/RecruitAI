@@ -343,6 +343,9 @@ export function renderCriteria(main) {
           await refresh();
           // The recruiter may have moved to another screen while this was saving.
           if (editor.isConnected) renderCriteria(main);
+          // That screen shows the old ranking, so draw it again unless work is open there.
+          else if (!S.guard?.() && !$("dialog[open]"))
+            window.dispatchEvent(new Event("recruitai:render"));
           toast(
             again ? "Kriteria tersimpan dan peringkat diperbarui." : "Kriteria tersimpan.",
             again && {
