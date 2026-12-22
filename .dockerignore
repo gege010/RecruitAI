@@ -14,9 +14,6 @@ tests/
 .git-history/
 var/
 node_modules/
-artifacts/
-DOCUMENTATION.md
-app/
-db/
-.streamlit/
-legacy/
+docs/
+scripts/
+.claude/

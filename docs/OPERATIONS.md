@@ -1,4 +1,4 @@
-# Operations and release boundary
+# Operations
 
 ## Deployment
 
@@ -36,22 +36,21 @@ notes, sessions and snapshot PII. Their retention must match organizational poli
 
 ## Retention and erasure
 
-No automatic retention deadline is invented by the application. Before real CV
-processing, establish a retention policy and an operator erasure procedure covering
-candidates.data, runs.snapshot, backups and any external AI provider. Merely deleting
-a candidate row does not erase their historical snapshots. This is a release gate,
-not a claim of compliance. Original PDF bytes are not persisted by the application,
-but framework temporary uploads exist transiently on disk/in memory.
+The application sets no automatic retention period. Agree on one before processing
+real CVs. Deleting a candidate or a vacancy in the interface removes the profile and
+its entries in stored results, and SQLite overwrites the freed pages (`secure_delete`).
+Copies can remain in the write-ahead log until the next checkpoint, in backups, in
+downloaded reports and with an external AI provider. Cover those in the retention
+procedure. Original PDF bytes are not stored, but uploads exist briefly in memory or
+in temporary files.
 
 ## AI evaluation
 
-No live Groq call is required by the tests and no real CV was sent for verification.
-Before enabling it for production, evaluate a consented CV dataset across text
-layouts/languages, compare extracted fields to human-labeled evidence, measure
-skill precision/recall and duration errors, and review prompt-injection cases.
-Keep low-quality extraction under human verification. Version the model alongside
-an evaluation report when changing GROQ_MODEL. Missing data is not evidence of
-missing ability. Scores are decision support, not autonomous hiring decisions.
+AI reading was tried only with fictional CVs, and the automated tests never call Groq.
+Before enabling it in production, evaluate a consented set of CVs across layouts and
+languages: compare extracted fields with human labels, measure skill precision and
+recall and duration errors, and test prompt injection. Repeat this when changing
+GROQ_MODEL or GROQ_VISION_MODEL. A person should check every extracted profile.
 
 ## Scaling and security review
 
@@ -62,10 +61,3 @@ and observability before SaaS deployment. Review dependency advisories, apply
 updates, load test, restore test and obtain employer privacy approval before a
 public production release. Current verification artifacts cover application
 behavior, not a penetration test or certification.
-
-## Legacy separation
-
-The original Supabase project is not called by the application runtime. No migration or
-deletion was performed on that service. Legacy modules remain reference material.
-The previous Git history is recoverable locally from .git-history and is excluded
-from commits. Existing DOCUMENTATION.md changes were preserved.

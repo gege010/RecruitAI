@@ -16,20 +16,19 @@ jobs:
           cache: npm
       - run: pip install -r requirements-dev.txt
       - run: npm ci
-      - run: ruff check run_local.py server tests core/mcdm
-      - run: ruff format --check run_local.py server tests core/mcdm
+      - run: ruff check run_local.py server tests core/mcdm scripts
+      - run: ruff format --check run_local.py server tests core/mcdm scripts
       - run: python -m pytest -q
       - run: pip install pip-audit==2.9.0 && pip-audit -r requirements.lock --no-deps --progress-spinner off
       - run: npm run check
       - run: npm run format:check
       - run: npx playwright install --with-deps chromium
       - name: Browser integration
-        run: |
-          RECRUITAI_DB=var/browser-ci.sqlite3 uvicorn server.main:app --host 127.0.0.1 --port 8001 &
-          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8001/health && break || sleep 1; done
-          npm run test:browser
+        run: npm run test:browser
+        env:
+          SCREENSHOTS: '1'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: browser-evidence
-          path: artifacts/
+          path: docs/screenshots/

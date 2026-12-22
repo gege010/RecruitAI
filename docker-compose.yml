@@ -9,7 +9,8 @@ services:
       RECRUITAI_ORIGIN: ${RECRUITAI_ORIGIN:-https://recruitai.example.com}
       RECRUITAI_DB: /app/var/recruitai.sqlite3
       GROQ_API_KEY: ${GROQ_API_KEY:-}
-      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+      GROQ_MODEL: ${GROQ_MODEL:-}
+      GROQ_VISION_MODEL: ${GROQ_VISION_MODEL:-}
     volumes:
       - recruitai-data:/app/var
     restart: unless-stopped

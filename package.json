@@ -1,12 +1,12 @@
 {
   "name": "recruitai-workspace",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "scripts": {
-    "check": "node --check web/app.js",
-    "format": "prettier --write web tests/browser.cjs package.json premium-ui.json",
-    "format:check": "prettier --check web tests/browser.cjs package.json premium-ui.json",
-    "test:browser": "node tests/browser.cjs"
+    "check": "node scripts/check-js.mjs",
+    "format": "prettier --write web tests/browser.mjs scripts package.json",
+    "format:check": "prettier --check web tests/browser.mjs scripts package.json",
+    "test:browser": "node tests/browser.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",

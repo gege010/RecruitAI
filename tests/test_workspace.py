@@ -8,47 +8,10 @@ from core.mcdm.ahp import compute_ahp
 from core.mcdm.saw import run_saw
 from core.mcdm.topsis import run_topsis
 from core.mcdm.weighted_product import run_wp
-from server.main import app, LOGIN_ATTEMPTS
+from server.main import app
 from server.models import JobInput
 from server.scoring import dimensions
-
-HEADERS = {"X-RecruitAI-Request": "1"}
-
-
-@pytest.fixture
-def client(tmp_path, monkeypatch):
-    monkeypatch.setenv("RECRUITAI_DB", str(tmp_path / "test.sqlite3"))
-    monkeypatch.delenv("RECRUITAI_PASSWORD", raising=False)
-    monkeypatch.delenv("APP_ENV", raising=False)
-    LOGIN_ATTEMPTS.clear()
-    with TestClient(app, headers=HEADERS) as c:
-        yield c
-
-
-def job(client):
-    response = client.post(
-        "/api/jobs",
-        json={"title": "Software Engineer", "required_skills": ["Python", "SQL"]},
-    )
-    assert response.status_code == 201
-    return response.json()
-
-
-def profile(name="Test Candidate", **kw):
-    return {
-        "name": name,
-        "skills": ["Python", "SQL"],
-        "experience_months": 36,
-        "education": "S1",
-        "languages": ["Indonesia"],
-        **kw,
-    }
-
-
-def add(client, jid, **kw):
-    r = client.post(f"/api/jobs/{jid}/candidates", json=profile(**kw))
-    assert r.status_code == 201
-    return r.json()["id"]
+from tests.helpers import add, job, profile
 
 
 def test_full_selection_and_snapshot(client):
@@ -71,10 +34,10 @@ def test_full_selection_and_snapshot(client):
         "/api/candidates/" + c["id"], json={"status": "hold", "version": c["version"]}
     )
     assert stale_edit.status_code == 409
-    export = client.get(f"/api/jobs/{j['id']}/export")
+    export = client.get(f"/api/jobs/{j['id']}/export?format=csv")
     assert export.status_code == 200
     assert "Qualified" in export.text
-    assert result.json()["id"] in export.text
+    assert "Shortlist" in export.text and "Bukti sesuai" in export.text
     add(client, j["id"], name="New arrival")
     assert client.get(f"/api/jobs/{j['id']}/candidates").json()["stale"]
 
@@ -162,7 +125,7 @@ def test_demo_explicit_and_only_empty_workspace(client):
         assert sorted(r.result().status_code for r in requests) == [201, 409]
     assert len(client.get("/api/jobs").json()) == 1
     j = client.get("/api/jobs").json()[0]
-    assert j["candidate_count"] == 6
+    assert j["candidate_count"] == 8
     filtered = client.get(f"/api/jobs/{j['id']}/candidates?status=shortlisted").json()
     assert filtered["items"] == []
     assert filtered["has_demo"]
@@ -220,7 +183,7 @@ def test_csv_formula_injection(client):
     add(client, j["id"], name='=HYPERLINK("evil")')
     add(client, j["id"], name="Normal")
     client.post(f"/api/jobs/{j['id']}/analyze")
-    assert "'=HYPERLINK" in client.get(f"/api/jobs/{j['id']}/export").text
+    assert "'=HYPERLINK" in client.get(f"/api/jobs/{j['id']}/export?format=csv").text
 
 
 def test_missing_evidence_and_meeting_requirement():
@@ -282,7 +245,7 @@ def test_real_pdf_local_extraction_and_scan_failure():
     )
     data = doc.tobytes()
     doc.close()
-    parsed, source = extract(data, "resume.pdf", j, False)
+    parsed, source = extract(data, j, False)
     assert source == "local"
     assert parsed["name"] == "Ayu Candidate"
     assert parsed["skills"] == ["Python", "SQL"]
@@ -291,6 +254,6 @@ def test_real_pdf_local_extraction_and_scan_failure():
     assert parsed["languages"] == ["Indonesia", "Inggris"]
     doc = fitz.open()
     doc.new_page()
-    with pytest.raises(ValueError, match="tidak terbaca"):
-        extract(doc.tobytes(), "empty.pdf", j, False)
+    with pytest.raises(ValueError, match="hasil scan"):
+        extract(doc.tobytes(), j, False)
     doc.close()
