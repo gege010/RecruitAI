@@ -1,4 +1,6 @@
-"""Résumé PDF -> structured profile. Runs locally unless a recruiter opts in to AI.
+"""Résumé PDF -> structured profile. Everything runs on this computer.
+
+Pages without a text layer are scans; `ocr.py` turns them into text first.
 
 Local reading is deliberately literal: it reports what the document says, keeps the
 sentence that supports each finding, and leaves unknowns empty for a person to check.
@@ -99,7 +101,7 @@ AMBIGUOUS = {"excel", "swift", "communication", "monitoring", "testing", "tablea
 # ── Reading the page ─────────────────────────────────────────────────────────
 
 
-def _gutter(words, page):
+def find_gutter(words, page):
     """Find the empty vertical band between two real text columns, if there is one."""
     body = [w for w in words if w["top"] > page.height * 0.25]
     if len(body) < 60:
@@ -126,7 +128,7 @@ def _gutter(words, page):
 
 def page_text(page):
     words = page.extract_words(x_tolerance_ratio=0.15)
-    x = _gutter(words, page)
+    x = find_gutter(words, page)
     if x is None:
         return page.extract_text(x_tolerance_ratio=0.15) or ""
     crossing = [w["bottom"] for w in words if w["x0"] < x + 5 and w["x1"] > x - 5]
@@ -222,25 +224,6 @@ def _union(spans):
         total += max(0, end - max(start, reach))
         reach = max(reach, end)
     return min(total, 600)
-
-
-def recount(positions, today=None):
-    """Recompute durations from written periods; language models miscount months.
-
-    Returns (positions, total), or (positions, None) if any period is unreadable.
-    """
-    today = today or datetime.now(timezone.utc)
-    spans, result, complete = [], [], bool(positions)
-    for position in positions:
-        found = RANGE.search(position["period"])
-        span = _span(found, today) if found else None
-        if span:
-            spans.append(span)
-            position = {**position, "months": span[1] - span[0]}
-        else:
-            complete = False
-        result.append(position)
-    return result, (_union(spans) if complete and spans else None)
 
 
 def find_positions(tagged, today):
@@ -378,34 +361,24 @@ def read_profile(text, job, today=None):
 # ── Entry point ──────────────────────────────────────────────────────────────
 
 
-def extract(content: bytes, job: dict, use_ai: bool):
+def extract(content: bytes, job: dict):
     """Return (profile, source). Raises ValueError with a message for the recruiter."""
     with pdfplumber.open(io.BytesIO(content)) as pdf:
         if len(pdf.pages) > MAX_PAGES:
             raise ValueError(f"PDF maksimal {MAX_PAGES} halaman.")
-        text = "\n".join(page_text(page) for page in pdf.pages)
-    scanned = len(text.strip()) < MIN_TEXT
-    if use_ai:
-        from server import ai
+        pages = [page_text(page) for page in pdf.pages]
+    source = "local"
+    pictures = [i for i, text in enumerate(pages) if len(text.strip()) < MIN_TEXT]
+    if pictures:
+        from server import ocr
 
-        if scanned:
-            profile, source = ai.read_scan(content, job), "vision"
-        else:
-            profile, source = ai.read_text(text, job), "groq"
-            # A quotation that is not in the document is not evidence.
-            plain = " ".join(text.split()).casefold()
-            profile["quotes"] = {
-                k: v
-                for k, v in profile["quotes"].items()
-                if v.casefold().strip("…. ") in plain
-            }
-        profile["positions"], months = recount(profile["positions"])
-        if months is not None:
-            profile["experience_months"] = months
-        return profile, source
-    if scanned:
+        for index, text in ocr.read_pages(content, pictures).items():
+            if len(text.strip()) > len(pages[index].strip()):
+                pages[index], source = text, "scan"
+    text = "\n".join(pages)
+    if len(text.strip()) < MIN_TEXT:
         raise ValueError(
-            "CV ini berupa gambar hasil scan, jadi teksnya tidak terbaca secara lokal. "
-            "Aktifkan bantuan AI atau isi profil secara manual."
+            "Teks di CV ini tidak terbaca. Unggah hasil scan yang lebih tajam "
+            "atau isi profil secara manual."
         )
-    return read_profile(text, job), "local"
+    return read_profile(text, job), source

@@ -19,12 +19,12 @@ On **Windows**, double-click **Start RecruitAI.cmd**. On **macOS or Linux**, run
 python3 run_local.py
 ```
 
-The first run creates a virtual environment and installs dependencies, which needs the internet. Then open [http://127.0.0.1:8000](http://127.0.0.1:8000) and choose **Coba dengan data contoh** to explore eight fictional candidates, or **Buat lowongan** to start your own. Press **Ctrl+C** in the terminal to stop.
+The first run creates a virtual environment and installs the dependencies, including the model that reads scans. This needs the internet once; reading CVs afterwards does not. Then open [http://127.0.0.1:8000](http://127.0.0.1:8000) and choose **Coba dengan data contoh** to explore eight fictional candidates, or **Buat lowongan** to start your own. Press **Ctrl+C** in the terminal to stop.
 
 ## What it does
 
 - **Reads CVs.** Text PDFs are read on your own computer, including two-column layouts. Up to 10 MB and 20 pages each.
-- **Reads scans, if you choose.** With a Groq key, you can opt in to AI reading on each upload. Scans are limited to three images.
+- **Reads scans, also on your own computer.** Scanned pages are read with [PP-OCRv6 small](https://github.com/RapidAI/RapidOCR), a 31 MB open model that needs no key, no graphics card and has no usage limit. Tilted, sideways and upside-down pages are straightened. Handwriting and blurry photos may not be readable.
 - **Weighs what matters.** Start from 12 job templates, set weights directly, or compare criteria in pairs (AHP).
 - **Explains the ranking.** Every score comes with what supports it, what is missing and what still needs checking.
 - **Compares people.** Put two to four candidates side by side against the same requirements.
@@ -43,7 +43,7 @@ The score is the weighted share of the role's requirements that the CV shows, fr
 
 Profiles, notes and results are stored in `var/recruitai.sqlite3` on your computer. Original PDFs are not kept. Deleting a candidate also removes them from saved results.
 
-Nothing is sent to an AI service unless you set `GROQ_API_KEY` and choose AI for an upload or a summary. An upload with AI sends the CV's content to Groq. A summary sends evidence without names or contacts. See [.env.example](.env.example).
+CVs are never sent to an outside service, and the app needs no API key. Settings for a shared server are in [.env.example](.env.example).
 
 The launcher only accepts connections from your own computer. Before using it on a shared server with real candidates, follow the [operations guide](docs/OPERATIONS.md).
 
@@ -68,5 +68,7 @@ To report a problem, [open an issue](https://github.com/gege010/RecruitAI/issues
 ## Credits
 
 RecruitAI began in 2026 as an academic project at Fakultas Ilmu Komputer, Universitas Brawijaya, by Ambar Willis Widiansyah, Anugerah Gabriel Hutajulu, Andhika Daniswara Hidayat, Raditya Ramadhan Firdanto and Rubens Willsandro Taimenas.
+
+Scans are read with [PP-OCRv6](https://github.com/PaddlePaddle/PaddleOCR) through [RapidOCR](https://github.com/RapidAI/RapidOCR), both under the Apache License 2.0.
 
 The Mona Sans typeface is used under the [SIL Open Font License](web/fonts/OFL.txt).

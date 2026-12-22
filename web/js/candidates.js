@@ -27,6 +27,8 @@ const SOURCES = {
   demo: "Contoh fiktif",
   manual: "Diisi manual",
   local: "Dibaca dari PDF",
+  scan: "Dibaca dari hasil scan",
+  // Saved by releases that could use an online model.
   groq: "Dibaca dengan AI",
   vision: "Dibaca dari scan dengan AI",
 };

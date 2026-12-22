@@ -15,10 +15,10 @@ from uuid import uuid4
 
 from dotenv import load_dotenv
 
-from fastapi import FastAPI, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi import FastAPI, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from server import ai, demo, export, store
+from server import demo, export, store
 from server.explain import explain, pool_report
 from server.models import (
     ComparisonInput,
@@ -156,7 +156,6 @@ def session(request: Request):
     return {
         "authenticated": authenticated,
         "password_required": bool(os.getenv("RECRUITAI_PASSWORD")),
-        "ai_available": ai.available(),
         "local_only": not bool(os.getenv("RECRUITAI_PASSWORD")),
     }
 
@@ -343,8 +342,6 @@ def candidates(
             "engine": run["engine"],
             "weights": run["job"]["weights"],
             "report": pool_report(run),
-            "order": [r["id"] for r in run["results"]],
-            "ai_summary": run.get("ai_summary", ""),
         }
         if latest
         else None,
@@ -386,9 +383,7 @@ def create_candidate(job_id: str, body: ProfileInput):
 @app.post(
     "/api/jobs/{job_id}/upload", status_code=201, dependencies=[Depends(authorized)]
 )
-def upload_resume(
-    job_id: str, file: UploadFile = File(...), use_ai: bool = Form(False)
-):
+def upload_resume(job_id: str, file: UploadFile = File(...)):
     with store.connect() as db:
         job = get_job(db, job_id)
     content = file.file.read(10 * 1024 * 1024 + 1)
@@ -406,7 +401,7 @@ def upload_resume(
     from server.extraction import extract
 
     try:
-        profile, source = extract(content, job, use_ai)
+        profile, source = extract(content, job)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     except Exception:
@@ -501,30 +496,6 @@ def run_analysis(job_id: str):
         )
         store.audit(db, "Analisis selesai", run_id, now())
     return {"id": run_id, "count": len(results)}
-
-
-@app.post("/api/jobs/{job_id}/summary", dependencies=[Depends(authorized)])
-def ai_summary(job_id: str):
-    with store.connect() as db:
-        get_job(db, job_id)
-        row, snapshot = store.latest_run(db, job_id)
-    if not row:
-        raise HTTPException(422, "Jalankan analisis sebelum meminta ringkasan.")
-    try:
-        text = ai.summarize(snapshot)
-    except ValueError as exc:
-        raise HTTPException(422, str(exc)) from exc
-    with store.connect(write=True) as db:
-        # Attach only if nobody was erased from this run while the model was writing.
-        changed = db.execute(
-            "UPDATE runs SET snapshot=json_set(snapshot,'$.ai_summary',?)"
-            " WHERE id=? AND snapshot=?",
-            (text, row["id"], row["snapshot"]),
-        ).rowcount
-        if not changed:
-            raise HTTPException(409, "Hasil analisis berubah. Buat ringkasan lagi.")
-        store.audit(db, "Ringkasan AI dibuat", row["id"], now())
-    return {"summary": text}
 
 
 @app.get("/api/jobs/{job_id}/export", dependencies=[Depends(authorized)])

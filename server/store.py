@@ -82,6 +82,7 @@ def erase_candidate(db, candidate_id, job_id):
     for row, snapshot in runs(db, job_id):
         for key in ("candidates", "results"):
             snapshot[key] = [c for c in snapshot[key] if c["id"] != candidate_id]
+        # Older databases may hold a summary written by a model about this person.
         snapshot.pop("ai_summary", None)
         if snapshot["results"]:
             # The remaining ranks were relative to a pool that no longer exists.
