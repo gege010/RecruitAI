@@ -8,6 +8,7 @@
  */
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -350,7 +351,7 @@ async function phone(browser) {
 }
 
 async function protectedSession(browser) {
-  const password = "kata-sandi-khusus-tes";
+  const password = randomUUID();
   const t = await open(browser, await serve("8023", { RECRUITAI_PASSWORD: password }), {
     width: 1200,
     height: 800,

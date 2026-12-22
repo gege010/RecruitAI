@@ -19,7 +19,12 @@ jobs:
       - run: ruff check run_local.py server tests core/mcdm scripts
       - run: ruff format --check run_local.py server tests core/mcdm scripts
       - run: python -m pytest -q
-      - run: pip install pip-audit==2.9.0 && pip-audit -r requirements.lock --no-deps --progress-spinner off
+      # GHSA-rr9w-vmjp-9cg9 affects Pillow's ImageMath, which neither RecruitAI nor its
+      # PDF libraries use. No fixed Pillow exists yet; remove the exception when one does.
+      - run: >-
+          pip install pip-audit==2.9.0 &&
+          pip-audit -r requirements.lock --no-deps --progress-spinner off
+          --ignore-vuln GHSA-rr9w-vmjp-9cg9
       - run: npm run check
       - run: npm run format:check
       - run: npx playwright install --with-deps chromium
